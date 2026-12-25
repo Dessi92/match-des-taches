@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le match des tâches</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Le match">
+<meta name="theme-color" content="#ffd24a">
+<link rel="apple-touch-icon" href="icone.png"><link rel="icon" href="icone.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#2b1d0e;--soft:#6b563c;--top:#ffd24a;--line:#eadfc9;--field:#fff8e4;--p0:#c92f24;--p1:#1d58b8;--on:#fff;--trk:#fff;--plate:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1710;--ink:#fff3d6;--soft:#cdb78f;--top:#5a4100;--line:#43361f;--field:#2b2215;--p0:#ff8a7d;--p1:#8db8ff;--on:#1d1710;--trk:#2b2215;--plate:#fff3d6}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Baloo 2",ui-rounded,"Trebuchet MS",sans-serif;overflow-x:hidden;padding-bottom:88px}
+header{background:var(--top);padding:14px 16px 16px}
+header>div,main{max-width:640px;margin:auto}
+main{padding:20px 16px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800}
+h2{font-size:23px;line-height:1.15;margin:28px 0 8px;font-weight:800}
+h2:first-child{margin-top:0}
+p{margin:4px 0 12px}
+.soft{color:var(--soft);font-size:15px}
+#shelf{display:block;width:100%;max-width:440px;margin:auto}
+#shelf text{font-family:inherit;font-weight:800;text-anchor:middle;fill:var(--ink)}
+.bar{height:14px;border-radius:7px;background:var(--trk);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ink)}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:6px 16px;background:var(--field);font-weight:700;cursor:pointer}
+button.go{background:var(--ink);color:var(--bg)}
+button.a0{background:var(--p0);color:var(--on)}button.a1{background:var(--p1);color:var(--on)}
+:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.two button{overflow-wrap:anywhere}
+ul{list-style:none;margin:0 0 8px;padding:0}
+li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+li>span{flex:1;overflow-wrap:anywhere;line-height:1.25}
+li small{display:block;color:var(--soft);font-size:14px}
+li b{font-size:20px;font-weight:800;white-space:nowrap}
+li .up{color:var(--p0)}
+label{display:block;margin:12px 0;font-weight:700}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:500}
+.chk input{width:24px;height:24px;accent-color:var(--ink)}
+input:not([type=checkbox]),textarea{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--field);font-size:17px;font-weight:500}
+.win{background:var(--top);border-radius:18px;padding:18px;margin:0 0 20px}
+.win strong{display:block;font-size:28px;line-height:1.1;font-weight:800;overflow-wrap:anywhere}
+.win button{display:block;width:100%;margin-top:8px;background:var(--bg);text-align:left}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav h2{margin:0;text-align:center}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 12px max(8px,env(safe-area-inset-bottom,0px));z-index:2}
+nav button{flex:1;max-width:200px;background:none;padding:6px}
+nav button[aria-current=page]{background:var(--top)}
+#toast{position:fixed;left:16px;right:16px;bottom:78px;max-width:500px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;z-index:3}
+#toast span{flex:1;min-height:44px;display:flex;align-items:center}#toast button{background:var(--bg);color:var(--ink)}
+#note{background:var(--p0);color:var(--on);padding:10px 16px;margin:0;text-align:center}
+dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(420px,calc(100vw - 32px));padding:20px}
+dialog::backdrop{background:#0009}
+</style>
+</head>
+<body>
+<p id="note" role="status" hidden></p>
+<header><div>
+  <h1>Le match des tâches</h1>
+  <div id="score" hidden>
+    <svg id="shelf" viewBox="0 0 360 212" role="img" aria-label="Score du mois"></svg>
+    <div id="goal"></div>
+  </div>
+</div></header>
+<main>
+  <p id="load">Chargement…</p>
+  <form id="acces" hidden>
+    <h2>Le code secret</h2>
+    <p>C'est le code de votre partie, le même sur vos deux téléphones.</p>
+    <label>Code<input id="code" required maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label>
+    <button class="go">Entrer</button>
+  </form>
+  <section id="week" hidden></section>
+  <section id="month" hidden></section>
+  <section id="set" hidden>
+    <h2 id="setT">Réglages</h2>
+    <p id="intro">Remplissez ça ensemble : tout pourra être changé plus tard.</p>
+    <form id="cfg">
+      <div class="two"><label>Joueur 1<input id="n0" maxlength="16" required autocomplete="off" placeholder="Prénom"></label>
+      <label>Joueur 2<input id="n1" maxlength="16" required autocomplete="off" placeholder="Prénom"></label></div>
+      <label>Récompenses du gagnant, une par ligne<textarea id="rw" rows="5" maxlength="1500" required></textarea></label>
+      <label>Objectif à deux, en points par mois<input id="gp" type="number" inputmode="numeric" min="1" max="9999" required></label>
+      <label>Si vous l'atteignez, vous gagnez tous les deux<input id="gw" maxlength="80" required></label>
+      <button class="go" id="cfgB">Enregistrer</button>
+    </form>
+    <div id="tasksBox">
+      <h2>Les tâches</h2>
+      <p class="soft">Mettez les points d'accord ensemble : plus c'est pénible, plus ça rapporte.</p>
+      <ul id="tasks"></ul>
+      <button id="add">Ajouter une tâche</button>
+      <h2>Ce téléphone</h2>
+      <div id="phone"></div>
+    </div>
+  </section>
+</main>
+<nav id="tabs" hidden><button data-tab="week">Semaine</button><button data-tab="month">Mois</button><button data-tab="set">Réglages</button></nav>
+<div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
+<dialog id="dlg" aria-labelledby="dT"><form id="tf">
+  <h2 id="dT"></h2>
+  <label>Tâche<input id="tn" maxlength="50" required autocomplete="off"></label>
+  <label>Points<input id="tp" type="number" inputmode="numeric" min="1" max="50" required></label>
+  <label id="ttL">Fois par semaine<input id="tt" type="number" inputmode="numeric" min="1" max="21"></label>
+  <button class="go">Enregistrer</button> <button type="button" id="dX">Fermer</button> <button type="button" id="dD">Supprimer</button>
+</form></dialog>
+<script src="config.js"></script>
+<script src="memoire.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const plus=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
+const gap=(a,b)=>Math.round((day(b)-day(a))/864e5);
+const today=()=>iso(new Date());
+const monday=s=>plus(s,-((day(s).getDay()+6)%7));
+const addMonth=(m,n)=>{const d=day(m+'-01');d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
+const fr=(s,o)=>day(s).toLocaleDateString('fr-FR',o);
+const pts=n=>n+(n>1?' points':' point');
+const mem={get(k,d){try{return localStorage.getItem('match-'+k)??d}catch{return d}},set(k,v){try{localStorage.setItem('match-'+k,v)}catch{}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* Tâches proposées au premier démarrage : [nom, points, fois par semaine] */
+const TASKS=[['Vaisselle',2,7],['Préparer le repas',3,7],['Lessive',3,2],['Étendre et plier le linge',4,2],['Aspirateur',4,1],['Serpillière',4,1],['Salle de bain',5,1],['Toilettes',5,1],['Courses',5,1],['Poubelles',2,2],['Changer les draps',4,1],['Poussière',3,1]];
+const REWARDS=['Un resto au choix','Un massage','Une grasse matinée','Le choix du film pendant une semaine','Une journée sans aucune tâche'];
+
+/* ---- Données ---- */
+const S={config:{},tasks:{},slots:{},months:{}};
+let db=null,tab='week',next=false,month=today().slice(0,7),queue=Promise.resolve(),edit=null,tTimer=0;
+let me=mem.get('me',''),busy=false;            /* '0' ou '1' : le téléphone d'un joueur ; '2' : partagé ; '' : pas encore dit */
+const mine=i=>me===''+i||me==='2'||me==='';    /* ce téléphone peut-il agir pour le joueur i ? */
+const solo=()=>me==='0'||me==='1';
+const T=()=>S.config.turn||{who:0,alt:true};   /* le tour est commun aux deux téléphones */
+const tel=uid();                                /* un seul téléphone à la fois peut prendre une même tâche */
+const setTurn=t=>put('config','turn',t);
+const note=t=>{$('note').textContent=t||'';$('note').hidden=!t};
+const cfg=()=>S.config.main;
+const nm=i=>cfg().names[i];
+function put(col,id,data){
+  if(data)S[col][id]=data;else delete S[col][id];
+  if(db)queue=queue.then(()=>data?db.doc(col+'/'+id).set(data):db.doc(col+'/'+id).delete()).then(()=>note(''))
+    .catch(e=>note(e?.code==='plein'?'La mémoire du jeu est pleine : ce changement n\'est pas enregistré.':'Ce changement n\'a pas été enregistré. Vérifie la connexion, puis refais-le.'));
+}
+
+/* ---- Règles ---- */
+/* La n-ième fois d'une tâche faite T fois par semaine est attendue au jour n*7/T. Passé ce jour, +1 point par jour. */
+function free(week){
+  const out=[],now=today();
+  for(const [id,t] of Object.entries(S.tasks)){
+    const from=[cfg().start,t.added||''].sort()[1];
+    let list=Array.from({length:t.times},(_,n)=>({n,due:plus(week,Math.floor(n*7/t.times))}));
+    if(from>week){const ok=list.filter(x=>x.due>=from);list=ok.length?ok:list.slice(-1)}
+    for(const {n,due} of list){
+      const key=week+'_'+id+'_'+n;
+      if(!S.slots[key])out.push({key,week,task:id,name:t.name,base:t.pts,bonus:Math.max(0,gap(due>from?due:from,now)),ord:t.ord||0});
+    }
+  }
+  for(const [key,s] of Object.entries(S.slots))if(s.week===week&&s.who<0)
+    out.push({key,week,task:key,name:s.name,base:s.base,bonus:Math.max(0,gap(s.added,now)),ord:-1,once:true,added:s.added});
+  return out;
+}
+const total=m=>{const r=[0,0];for(const s of Object.values(S.slots))if(s.done&&s.done.startsWith(m)&&s.who>=0)r[s.who]+=s.pts;return r};
+
+/* ---- Affichage ---- */
+function shelf(){
+  const m=today().slice(0,7),t=total(m),top=Math.max(...t),unit=Math.max(5,top/14);
+  let h='<rect x="14" y="172" width="332" height="9" rx="3" fill="var(--ink)"/>';
+  let high=110;
+  t.forEach((v,i)=>{
+    const x=i?262:98,n=v?Math.max(1,Math.round(v/unit)):0,c=`var(--p${i})`;
+    for(let k=0;k<n;k++){const y=167-k*7;h+=`<path d="M${x-52} ${y-4}Q${x} ${y+9} ${x+52} ${y-4}Z" fill="${c}"/><ellipse cx="${x}" cy="${y-4}" rx="52" ry="5" fill="var(--plate)" stroke="${c}" stroke-width="2"/>`}
+    let y=167-n*7;
+    if(v&&v===top&&t[0]!==t[1]){h+=`<path d="M${x-15} ${y-17}h30v9q0 9-9 9h-12q-9 0-9-9z" fill="${c}"/><path d="M${x+15} ${y-14}q11 0 9 6t-10 4" fill="none" stroke="${c}" stroke-width="4"/>`;y-=19}
+    high=Math.min(high,y-42);
+    h+=`<text x="${x}" y="${y-10}" font-size="34">${v}</text><text x="${x}" y="203" font-size="19">${esc(nm(i))}</text>`;
+  });
+  $('shelf').innerHTML=h;$('shelf').setAttribute('viewBox',`0 ${high} 360 ${212-high}`);
+  $('shelf').setAttribute('aria-label',`Score du mois : ${nm(0)} ${t[0]}, ${nm(1)} ${t[1]}`);
+  const g=cfg().goal,sum=t[0]+t[1];
+  $('goal').innerHTML=`<div>${sum>=g.pts?'Objectif à deux atteint : ':`À deux, ${sum} sur ${g.pts} : `}<b>${esc(g.what)}</b></div><div class="bar"><i style="width:${Math.min(100,sum/g.pts*100)}%"></i></div>`;
+}
+const phone=()=>`<div class="two">${[0,1].map(i=>`<button data-a="me" data-i="${i}" class="${me===''+i?'a'+i:''}" aria-pressed="${me===''+i}">${esc(nm(i))}</button>`).join('')}</div><button data-a="me" data-i="2" class="${me==='2'?'go':''}" aria-pressed="${me==='2'}">On le partage</button>`;
+function prize(m){
+  const t=total(m),done=S.months[m],w=t[0]===t[1]?-1:+(t[1]>t[0]),name=fr(m+'-01',{month:'long'});
+  if(!t[0]&&!t[1])return '';
+  const can=w<0||mine(w);
+  return `<div class="win">${name[0].toUpperCase()+name.slice(1)}, ${t[0]} à ${t[1]}<strong>${w<0?'Égalité !':esc(nm(w))+' gagne !'}</strong>`+
+    (done?`Récompense choisie : <b>${esc(done.reward)}</b>${can?`<button data-a="unprize" data-k="${m}">Changer de récompense</button>`:''}`
+      :!can?`${esc(nm(w))} choisit sa récompense sur son téléphone.`:`${w<0?'Choisissez une récompense ensemble :':'Au gagnant de choisir :'}${cfg().rewards.map((r,i)=>`<button data-a="prize" data-k="${m}" data-i="${i}">${esc(r)}</button>`).join('')}`)+'</div>';
+}
+function week(){
+  const cur=monday(today()),w=next?plus(cur,7):cur,prev=addMonth(today().slice(0,7),-1);
+  const groups={};
+  for(const f of free(w))(groups[f.task]=groups[f.task]||[]).push(f);
+  const G=Object.values(groups).map(g=>g.sort((a,b)=>b.bonus-a.bonus)).sort((a,b)=>b[0].bonus-a[0].bonus||a[0].ord-b[0].ord);
+  const {who:turn,alt}=T();
+  let h=me===''?`<div class="win"><strong style="margin-bottom:8px">À qui est ce téléphone ?</strong>${phone()}</div>`:'';
+  h+=S.months[prev]?'':prize(prev);
+  const offers=Object.entries(S.slots).filter(([,s])=>s.offer&&s.who>=0&&!s.done&&s.week<=w&&mine(1-s.who));
+  if(offers.length)h+=`<div class="win">${offers.map(([k,s])=>`<div>${esc(nm(s.who))} propose à ${esc(nm(1-s.who))}<strong>${esc(s.name)}, ${pts(s.pts)}</strong><div class="two"><button data-a="accept" data-k="${esc(k)}">Accepter</button><button data-a="refuse" data-k="${esc(k)}">Refuser</button></div></div>`).join('')}</div>`;
+  h+=`<div class="two"><button data-a="wk" data-i="0" class="${next?'':'go'}" aria-pressed="${!next}">Cette semaine</button><button data-a="wk" data-i="1" class="${next?'go':''}" aria-pressed="${next}">La prochaine</button></div>
+  <p class="soft">Du ${fr(w,{day:'numeric',month:'long'})} au ${fr(plus(w,6),{day:'numeric',month:'long'})}</p>`;
+  for(const i of [0,1]){
+    const own=Object.entries(S.slots).filter(([,s])=>s.who===i&&!s.done&&(s.week===w||(!next&&s.week<w))).sort((a,b)=>a[1].week<b[1].week?-1:a[1].week>b[1].week?1:a[1].name.localeCompare(b[1].name));
+    const n=own.reduce((a,[,s])=>a+s.pts,0);
+    h+=`<h2 style="color:var(--p${i})">Pour ${esc(nm(i))}</h2><p class="soft">${own.length?`${pts(n)} à gagner`:'Rien pour le moment.'}</p><ul>`+
+      own.map(([k,s])=>`<li><span>${esc(s.name)}<small>${pts(s.pts)}${s.week<cur?', en retard':''}${s.offer?', échange proposé':''}</small></span>${!mine(i)?'':`<button data-a="more" data-k="${esc(k)}" aria-label="Options pour ${esc(s.name)}">Échanger</button>`}${next||!mine(i)?'':`<button class="a${i}" data-a="done" data-k="${esc(k)}" aria-label="${esc(s.name)} : fait">Fait</button>`}</li>`).join('')+'</ul>';
+  }
+  h+=`<h2>À prendre</h2>`;
+  const wait=solo()&&alt&&me!==''+turn;
+  if(G.length)h+=(solo()?(alt?`<p style="font-size:20px"><b style="color:var(--p${turn})">${wait?`C'est à ${esc(nm(turn))} de choisir.`:'À toi de choisir !'}</b></p>${wait?'<button data-a="skip">Choisir quand même</button>':''}`:'')
+    :`<p class="soft">Qui choisit ?</p><div class="two">${[0,1].map(i=>`<button data-a="turn" data-i="${i}" class="${turn===i?'a'+i:''}" aria-pressed="${turn===i}">${esc(nm(i))}</button>`).join('')}</div>`)+`
+    <label class="chk"><input type="checkbox" id="alt" ${alt?'checked':''}>Chacun son tour, automatiquement</label><ul>`+
+    G.map(g=>{const f=g[0];return `<li><span>${esc(f.name)}${g.length>1?` <small>encore ${g.length} fois</small>`:''}${f.bonus?`<small class="up">+${f.bonus}, personne n'en veut</small>`:''}</span><b>${f.base+f.bonus}</b>${wait?'':`<button data-a="take" data-k="${esc(f.key)}" aria-label="Prendre ${esc(f.name)}">Prendre</button>`}</li>`}).join('')+'</ul>';
+  else h+='<p class="soft">Tout est réparti.</p>';
+  h+=`<button data-a="once">Ajouter une tâche ponctuelle</button>`;
+  $('week').innerHTML=h;
+}
+function monthV(){
+  const now=today().slice(0,7),t=total(month),d=t[0]-t[1];
+  const L=Object.entries(S.slots).filter(([,s])=>s.done&&s.who>=0&&s.done.startsWith(month)).sort((a,b)=>b[1].done.localeCompare(a[1].done)||(b[1].at||0)-(a[1].at||0));
+  let h=`<div class="nav"><button data-a="mo" data-i="-1" aria-label="Mois précédent">Avant</button><h2>${fr(month+'-01',{month:'long',year:'numeric'})}</h2><button data-a="mo" data-i="1" aria-label="Mois suivant" ${month>=now?'disabled style="visibility:hidden"':''}>Après</button></div>`;
+  if(month===now){const left=gap(today(),addMonth(now,1)+'-01')-1;
+    h+=`<p style="font-size:21px;margin:18px 0">${d?`<b>${esc(nm(d>0?0:1))}</b> mène de ${pts(Math.abs(d))}.`:'Égalité pour le moment.'} ${left?`Encore ${left} jour${left>1?'s':''} après aujourd'hui.`:'C\'est le dernier jour !'}</p>`}
+  else h+=`<div style="margin-top:16px">${prize(month)}</div>`;
+  h+='<h2>Ce qui a été fait</h2>';
+  let last='';
+  h+=L.length?L.map(([k,s])=>{const g=s.done!==last?`${last?'</ul>':''}<p class="soft" style="margin:14px 0 0">${fr(s.done,{weekday:'long',day:'numeric',month:'long'})}</p><ul>`:'';last=s.done;
+    return g+`<li><span>${esc(s.name)}<small style="color:var(--p${s.who})">${esc(nm(s.who))}</small></span><b>${s.pts}</b>${mine(s.who)?`<button data-a="undone" data-k="${esc(k)}" aria-label="Annuler ${esc(s.name)}">Annuler</button>`:''}</li>`}).join('')+'</ul>':'<p class="soft">Rien de coché ce mois-ci.</p>';
+  $('month').innerHTML=h;
+}
+function tasksV(){
+  $('tasks').innerHTML=Object.entries(S.tasks).sort((a,b)=>(a[1].ord||0)-(b[1].ord||0)).map(([k,t])=>`<li><span>${esc(t.name)}<small>${t.times} fois par semaine</small></span><b>${t.pts}</b><button data-a="edit" data-k="${esc(k)}" aria-label="Modifier ${esc(t.name)}">Modifier</button></li>`).join('');
+}
+function fill(){
+  const c=cfg()||{names:['',''],rewards:REWARDS,goal:{pts:250,what:'Une sortie au choix'}};
+  $('n0').value=c.names[0];$('n1').value=c.names[1];$('rw').value=c.rewards.join('\n');$('gp').value=c.goal.pts;$('gw').value=c.goal.what;
+}
+function render(){
+  const c=cfg();
+  $('load').hidden=true;$('score').hidden=$('tabs').hidden=$('tasksBox').hidden=!c;$('intro').hidden=!!c;
+  $('setT').textContent=c?'Réglages':'Avant de commencer';$('cfgB').textContent=c?'Enregistrer':'Commencer le match';
+  for(const s of ['week','month','set'])$(s).hidden=s!==(c?tab:'set');
+  for(const b of $('tabs').children)b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  if(!c)return;
+  shelf();
+  if(tab==='week')week();if(tab==='month')monthV();if(tab==='set'){tasksV();$('phone').innerHTML=phone()}
+}
+function toast(t,undo){
+  clearTimeout(tTimer);$('toast').hidden=false;$('toast').firstChild.textContent=t;
+  const b=$('toast').lastChild;b.hidden=!undo;b.onclick=()=>{undo();$('toast').hidden=true;render()};
+  tTimer=setTimeout(()=>$('toast').hidden=true,6000);
+}
+/* Change une ligne et propose de revenir en arrière */
+function change(k,data,msg,after){const old=S.slots[k]&&{...S.slots[k]};put('slots',k,data);toast(msg,()=>{put('slots',k,old);after?.()})}
+
+/* ---- Actions ---- */
+const A={
+  wk:b=>{next=b.dataset.i==='1'},
+  turn:b=>{setTurn({...T(),who:+b.dataset.i})},
+  skip:()=>{setTurn({...T(),who:+me})},
+  me:b=>{me=b.dataset.i;mem.set('me',me)},
+  accept:b=>{const s=S.slots[b.dataset.k];if(s)change(b.dataset.k,{...s,who:1-s.who,offer:false},`${s.name} : pour ${nm(1-s.who)}`)},
+  refuse:b=>{const s=S.slots[b.dataset.k];if(s)change(b.dataset.k,{...s,offer:false},`${s.name} reste à ${nm(s.who)}`)},
+  take:async b=>{
+    if(busy)return;
+    const f=free(next?plus(monday(today()),7):monday(today())).find(x=>x.key===b.dataset.k);if(!f)return;
+    const t=T(),who=solo()?+me:t.who,s={week:f.week,name:f.name,base:f.base,pts:f.base+f.bonus,who,done:null};
+    if(f.once){s.once=true;s.added=f.added}
+    /* L'autre téléphone vient peut-être de la prendre : on regarde avant d'écrire */
+    if(db){busy=true;b.disabled=true;
+      try{const lock=await db.doc('locks/'+f.task).acquire({holder:tel,ttlMs:3000});
+        if(!lock.acquired){toast(`${nm(1-who)} vient de choisir celle-ci. Regarde s'il en reste.`);return}
+        const d=await db.doc('slots/'+f.key).get(),o=d.exists&&d.data();
+        if(o&&o.who>=0){S.slots[f.key]=o;toast(`Trop tard, ${nm(o.who)} l'a déjà prise.`);return}
+      }catch{toast('Pas de connexion : réessaie dans un instant.');return}
+      finally{busy=false;render()}}
+    if(t.alt)setTurn({...t,who:1-who});
+    change(f.key,s,`${nm(who)} prend : ${f.name}`,()=>{if(t.alt)setTurn({...t,who})});render();
+  },
+  done:b=>{const s=S.slots[b.dataset.k];if(s)change(b.dataset.k,{...s,offer:false,done:today(),at:Date.now()},`+${s.pts} pour ${nm(s.who)}`)},
+  undone:b=>{const s=S.slots[b.dataset.k];if(s)change(b.dataset.k,{...s,done:null},`${s.name} : plus cochée`)},
+  more:b=>{
+    const k=b.dataset.k,s=S.slots[k];if(!s)return;
+    const li=b.closest('li');
+    li.innerHTML=`<div style="flex:1"><b>${esc(s.name)}</b><div class="two"><button class="a${1-s.who}" data-a="give" data-k="${esc(k)}">${solo()?'Proposer':'Donner'} à ${esc(nm(1-s.who))}</button><button data-a="back" data-k="${esc(k)}">Remettre à prendre</button></div><button data-a="none">Ne rien changer</button></div>`;
+    li.querySelector('button').focus();return true;
+  },
+  none:()=>{},
+  give:b=>{const s=S.slots[b.dataset.k];if(!s)return;solo()?change(b.dataset.k,{...s,offer:true},`Proposé à ${nm(1-s.who)}`):change(b.dataset.k,{...s,who:1-s.who,offer:false},`${s.name} passe à ${nm(1-s.who)}`)},
+  back:b=>{const s=S.slots[b.dataset.k];if(s)change(b.dataset.k,s.once?{...s,who:-1,offer:false}:null,`${s.name} est à prendre`)},
+  prize:b=>{const m=b.dataset.k,r=cfg().rewards[+b.dataset.i];put('months',m,{reward:r});toast('Récompense : '+r,()=>put('months',m,null))},
+  unprize:b=>put('months',b.dataset.k,null),
+  mo:b=>{month=addMonth(month,+b.dataset.i)},
+  edit:b=>{open('task',b.dataset.k)},
+  once:()=>{open('once')},
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!A[b.dataset.a](b))render()});
+document.addEventListener('change',e=>{if(e.target.id==='alt'){setTurn({...T(),alt:e.target.checked});render()}});
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.tab;month=today().slice(0,7);if(tab==='set')fill();render();scrollTo(0,0)};
+$('cfg').onsubmit=e=>{
+  e.preventDefault();const first=!cfg();
+  const names=[$('n0').value.trim(),$('n1').value.trim()],rewards=$('rw').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!names[0]||!names[1]||!rewards.length)return toast('Il manque un prénom ou une récompense.');
+  if(first&&!Object.keys(S.tasks).length)TASKS.forEach(([name,p,times],i)=>put('tasks','t'+i,{name,pts:p,times,ord:i}));
+  put('config','main',{names,rewards,goal:{pts:+$('gp').value,what:$('gw').value.trim()},start:cfg()?.start||today()});
+  if(first){tab='week';scrollTo(0,0)}
+  toast(first?'C\'est parti !':'Réglages enregistrés');render();
+};
+function open(mode,k){
+  const t=k&&S.tasks[k];edit={mode,k};
+  $('dT').textContent=t?'Modifier la tâche':mode==='once'?'Tâche ponctuelle':'Nouvelle tâche';
+  $('tn').value=t?t.name:'';$('tp').value=t?t.pts:3;$('tt').value=t?t.times:1;$('ttL').hidden=mode==='once';
+  $('dD').hidden=!t;$('dD').textContent='Supprimer';$('dlg').showModal();
+}
+$('add').onclick=()=>open('task');
+$('dX').onclick=()=>$('dlg').close();
+$('dD').onclick=()=>{
+  const k=edit.k,old=S.tasks[k];if(!old)return $('dlg').close();
+  put('tasks',k,null);$('dlg').close();toast(old.name+' supprimée. Les points déjà gagnés restent.',()=>put('tasks',k,old));render();
+};
+$('tf').onsubmit=e=>{
+  e.preventDefault();const name=$('tn').value.trim(),p=+$('tp').value,now=today();if(!name)return;
+  if(edit.mode==='once'){const cur=monday(now),w=next?plus(cur,7):cur;put('slots',w+'_x'+uid(),{week:w,name,base:p,pts:p,who:-1,done:null,once:true,added:next?w:now})}
+  else{const old=S.tasks[edit.k];put('tasks',edit.k||'t'+uid(),{...(old||{added:now,ord:Date.now()}),name,pts:p,times:Math.max(1,+$('tt').value||1)})}
+  $('dlg').close();toast('Enregistré');render();
+};
+let seen=today();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen!==today()){seen=today();month=seen.slice(0,7);render()}});
+
+/* ---- Démarrage ---- */
+/* Le code reste dans l'adresse, après le # : il n'est pas envoyé au site, et l'icône de l'écran d'accueil le garde. */
+const propre=c=>c.toUpperCase().replace(/[^0-9A-Z]/g,'');
+function acces(msg){$('load').hidden=true;$('acces').hidden=false;note(msg)}
+$('acces').onsubmit=e=>{e.preventDefault();const c=propre($('code').value);if(!c)return;mem.set('code',c);history.replaceState(null,'','#'+c);location.reload()};
+addEventListener('hashchange',()=>location.reload());
+(()=>{
+  const {url,cle}=window.MATCH||{};
+  if(!url){note('Mode essai : rien n\'est gardé.');fill();render();return}
+  const code=propre(location.hash.slice(1))||mem.get('code','');
+  if(!code)return acces('');
+  let shown=false,coupe=false;
+  const ready=new Set();
+  db=window.ouvrirMemoire(url,cle,code,e=>{
+    if(e==='code'){mem.set('code','');history.replaceState(null,'',location.pathname);acces('Ce code n\'est pas le bon.')}
+    else if(e==='reseau'){coupe=true;note('Pas de connexion. Garde le jeu ouvert, il réessaie tout seul.')}
+    else if(coupe){coupe=false;note('')}
+  });
+  mem.set('code',code);if(!location.hash)history.replaceState(null,'','#'+code);
+  for(const col of Object.keys(S))db.collection(col).onSnapshot(q=>{
+    S[col]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));
+    ready.add(col);if(ready.size<4)return;
+    if(!shown){shown=true;fill()}
+    if(!document.querySelector('[data-a=none]'))render();
+  });
+})();
+}
+</script>
+</body>
+</html>
